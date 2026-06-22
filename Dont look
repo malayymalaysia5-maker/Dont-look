@@ -1,0 +1,127 @@
+-- Injecting Orion Library
+local OrionLib = loadstring(game:HttpGet(('https://raw.githubusercontent.com/shlexware/Orion/main/source')))()
+
+-- Creating the Main Window
+local Window = OrionLib:MakeWindow({
+    Name = "Orion Hub | Aimbot Hitbox", 
+    HidePremium = false, 
+    SaveConfig = true, 
+    ConfigFolder = "OrionHitboxConfig"
+})
+
+-- Global Variables for Features
+_G.HitboxSize = 5
+_G.HitboxEnabled = false
+_G.HitboxPart = "Head" -- Options: "Head" or "HumanoidRootPart"
+_G.TeamCheck = true
+
+-- Function to Expand Enemy Hitboxes
+local function applyHitbox()
+    while _G.HitboxEnabled do
+        task.wait(0.5) -- Prevents excessive lag
+        local localPlayer = game.Players.LocalPlayer
+        
+        for _, player in ipairs(game.Players:GetPlayers()) do
+            if player ~= localPlayer then
+                -- Team Check Condition
+                if not _G.TeamCheck or player.Team ~= localPlayer.Team then
+                    pcall(function()
+                        local character = player.Character
+                        if character and character:FindFirstChild(_G.HitboxPart) then
+                            local targetPart = character[_G.HitboxPart]
+                            
+                            -- Modifying size and appearance
+                            targetPart.Size = Vector3.new(_G.HitboxSize, _G.HitboxSize, _G.HitboxSize)
+                            targetPart.Transparency = 0.7 -- Partially transparent so you can see the expanded box
+                            targetPart.BrickColor = BrickColor.new("Really red") -- Bright red for visibility
+                            targetPart.Material = Enum.Material.Neon
+                            targetPart.CanCollide = false
+                        end
+                    end)
+                end
+            end
+        end
+    end
+end
+
+-- Function to Reset Hitboxes to Normal
+local function resetHitbox()
+    for _, player in ipairs(game.Players:GetPlayers()) do
+        pcall(function()
+            local character = player.Character
+            if character and character:FindFirstChild(_G.HitboxPart) then
+                local targetPart = character[_G.HitboxPart]
+                -- Restoring default sizes based on the selected part
+                if _G.HitboxPart == "Head" then
+                    targetPart.Size = Vector3.new(2, 1, 1)
+                else
+                    targetPart.Size = Vector3.new(2, 2, 1)
+                end
+                targetPart.Transparency = 0
+                targetPart.BrickColor = BrickColor.new("Medium stone grey")
+                targetPart.Material = Enum.Material.Plastic
+            end
+        end)
+    end
+end
+
+---
+-- UI TABS & CONTROLS
+---
+
+local MainTab = Window:MakeTab({
+    Name = "Main Cheats",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+-- Toggle to Enable/Disable Hitbox
+MainTab:AddToggle({
+    Name = "Enable Hitbox Aimbot",
+    Default = false,
+    Callback = function(Value)
+        _G.HitboxEnabled = Value
+        if Value then
+            task.spawn(applyHitbox)
+        else
+            resetHitbox()
+        end
+    end    
+})
+
+-- Slider to Adjust Hitbox Size
+MainTab:AddSlider({
+    Name = "Hitbox Size",
+    Min = 2,
+    Max = 30,
+    Default = 5,
+    Color = Color3.fromRGB(255,255,255),
+    Increment = 1,
+    ValueName = "Studs",
+    Callback = function(Value)
+        _G.HitboxSize = Value
+    end    
+})
+
+-- Dropdown to Select Target Body Part
+MainTab:AddDropdown({
+    Name = "Target Part",
+    Default = "Head",
+    Options = {"Head", "HumanoidRootPart"},
+    Callback = function(Value)
+        resetHitbox() -- Reset previous part sizes first
+        _G.HitboxPart = Value
+    end
+})
+
+-- Toggle for Team Check
+MainTab:AddToggle({
+    Name = "Team Check (Ignore Teammates)",
+    Default = true,
+    Callback = function(Value)
+        _G.TeamCheck = Value
+    end    
+})
+
+-- Initializing Orion Library
+OrionLib:Init()
